@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM SPIN — Base Consulting</title>
+<style>
+  :root{
+    --ink:#0f2747;--ink2:#33425c;--muted:#8893a6;--line:#e2e7ef;--paper:#eef2f7;--white:#fff;
+    --red:#c0392b;--s:#3b6ea5;--p:#b9722a;--i:#8e44ad;--n:#1e8a5a;--done:#1e8a5a;--hint:#eef3f9;
+    --amber:#e0a800;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5;-webkit-text-size-adjust:100%}
+  button{font-family:inherit;cursor:pointer}
+  input,textarea,select{font-family:inherit}
+
+  /* TOP BAR */
+  .top{background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:30}
+  .top .brand{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7ba3d0;font-weight:700}
+  .top h1{font-size:17px;font-weight:800}
+  .top .sp{margin-left:auto;display:flex;gap:8px}
+  .top button{background:#1d345a;color:#fff;border:none;border-radius:7px;padding:8px 13px;font-size:12.5px;font-weight:700}
+  .top button.add{background:var(--red)}
+
+  .container{max-width:920px;margin:0 auto;padding:18px}
+
+  /* PIPELINE LIST */
+  .pipe-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .pipe-head h2{font-size:15px;font-weight:800}
+  .pipe-head .count{font-size:12px;color:var(--muted);font-weight:600}
+  .filter{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+  .filter button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:11.5px;font-weight:600;color:var(--ink2)}
+  .filter button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:15px;cursor:pointer;transition:.15s;position:relative}
+  .card:hover{border-color:var(--ink);box-shadow:0 4px 14px rgba(15,39,71,.08)}
+  .card .cname{font-size:15.5px;font-weight:800;padding-right:70px}
+  .card .cind{font-size:12px;color:var(--muted);margin-top:1px}
+  .card .cgoal{font-size:12.5px;color:var(--ink2);margin-top:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+  .card .cgoal.empty{color:var(--amber);font-style:italic}
+  .card .cmeta{display:flex;justify-content:space-between;align-items:center;margin-top:11px;font-size:11px;color:var(--muted)}
+  .stage{position:absolute;top:14px;right:14px;font-size:10px;font-weight:800;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+  .st-mo{background:#eef2f7;color:var(--ink2)} .st-dao{background:#e9f0f9;color:var(--s)}
+  .st-chin{background:#fdf2e6;color:var(--p)} .st-theo{background:#e7f5ee;color:var(--done)}
+  .st-nuoi{background:#f3ecf9;color:var(--i)} .st-dong{background:#f0f0f0;color:var(--muted)}
+  .heat{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty-state p{margin-top:8px;font-size:14px}
+
+  /* DETAIL */
+  .detail{display:none}
+  .detail.show{display:block}
+  .back{background:none;border:none;color:var(--s);font-size:13px;font-weight:700;padding:0 0 12px;display:flex;align-items:center;gap:5px}
+  .dhead{background:#fff;border:1px solid var(--line);border-radius:11px;padding:16px;margin-bottom:14px}
+  .dhead .row1{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .dhead input.name{font-size:19px;font-weight:800;border:none;border-bottom:2px solid transparent;flex:1;min-width:180px;color:var(--ink);padding:2px 0}
+  .dhead input.name:focus{outline:none;border-bottom-color:var(--s)}
+  .dhead select.stagesel{border:1.5px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink)}
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:13px}
+  .meta-grid label{display:flex;flex-direction:column;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .meta-grid input{margin-top:3px;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13.5px;color:var(--ink)}
+  .meta-grid input:focus{outline:none;border-color:var(--s)}
+
+  /* SUGGESTION BOX */
+  .sugg{background:linear-gradient(180deg,#fffdf5,#fff);border:1.5px solid #f0d98a;border-radius:11px;padding:15px 16px;margin-bottom:14px}
+  .sugg h3{font-size:13px;font-weight:800;color:#8a6d00;text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:7px}
+  .sugg ul{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .sugg li{display:flex;gap:9px;font-size:13.5px;color:var(--ink);align-items:flex-start;line-height:1.45}
+  .sugg li .dot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex-shrink:0}
+  .sugg li.hi .dot{background:var(--red)} .sugg li.md .dot{background:var(--amber)} .sugg li.lo .dot{background:var(--done)}
+  .ask{margin-top:13px;width:100%;background:var(--ink);color:#fff;border:none;border-radius:8px;padding:12px;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+  .ask:active{background:#1d345a}
+  .ask-sub{font-size:11px;color:var(--muted);text-align:center;margin-top:7px}
+
+  /* MODAL ACTION MENU */
+  .modal{position:fixed;inset:0;background:rgba(15,39,71,.5);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:0}
+  .modal.show{display:flex}
+  .modal-card{background:#fff;width:100%;max-width:760px;border-radius:16px 16px 0 0;max-height:88vh;overflow-y:auto;animation:slideup .22s ease}
+  @keyframes slideup{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  .modal-head{display:flex;align-items:center;padding:16px 18px 8px;position:sticky;top:0;background:#fff}
+  .modal-head h3{font-size:16px;font-weight:800}
+  .modal-x{margin-left:auto;background:#eef2f7;border:none;border-radius:50%;width:30px;height:30px;font-size:14px;color:var(--ink2)}
+  .modal-note{font-size:12px;color:var(--muted);padding:0 18px 12px;line-height:1.5}
+  .modal-body{padding:0 18px 24px}
+  .ag-name{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 9px}
+  .ag-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .act{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#f8fafc;border:1.5px solid var(--line);border-radius:11px;padding:13px 12px;transition:.13s;min-height:104px}
+  .act:hover{border-color:var(--ink);background:#fff;box-shadow:0 4px 12px rgba(15,39,71,.08)}
+  .act .act-ic{font-size:20px}
+  .act .act-l{font-size:13px;font-weight:800;color:var(--ink);line-height:1.25}
+  .act .act-d{font-size:11px;color:var(--muted);line-height:1.35}
+  .act.off{opacity:.5;cursor:not-allowed;background:#f2f4f7}
+  .act.off:hover{border-color:var(--line);box-shadow:none;background:#f2f4f7}
+  @media(max-width:560px){.ag-row{grid-template-columns:1fr}.act{flex-direction:row;align-items:center;min-height:0;gap:10px}.act .act-d{display:none}.act .act-ic{font-size:17px}}
+
+  /* TIMELINE */
+  .block{background:#fff;border:1px solid var(--line);border-radius:11px;padding:16px;margin-bottom:14px}
+  .block > h3{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .block .bsub{font-size:11.5px;color:var(--muted);margin-bottom:12px}
+  .addtouch{background:#eef2f7;border:1px dashed #c2cdde;color:var(--ink);border-radius:8px;padding:9px;font-size:13px;font-weight:700;width:100%;margin-bottom:12px}
+  .touch{border-left:3px solid var(--s);background:#f8fafc;border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:9px;position:relative}
+  .touch .th{display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+  .touch .ttype{font-weight:800;color:var(--s);text-transform:uppercase;font-size:10.5px;letter-spacing:.5px}
+  .touch .tdate{color:var(--muted);font-weight:600}
+  .touch input.tdate-in,.touch input.twho{border:none;background:transparent;font-size:12px;color:var(--ink);border-bottom:1px dashed #cdd6e2}
+  .touch select.ttype-in{border:none;background:transparent;font-weight:800;color:var(--s);font-size:11px;text-transform:uppercase}
+  .touch textarea{width:100%;margin-top:7px;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px;resize:vertical;min-height:50px;background:#fff}
+  .touch .del{position:absolute;top:8px;right:8px;background:none;border:none;color:#c9a;font-size:16px;color:#bcc6d4}
+  .touch .del:hover{color:var(--red)}
+
+  /* SPIN FIELDS */
+  .zone{border-radius:10px;margin-bottom:11px;overflow:hidden;border:1px solid var(--line)}
+  .zhead{padding:11px 14px;display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:800;color:#fff}
+  .z-s .zhead{background:var(--s)} .z-p .zhead{background:var(--p)} .z-i .zhead{background:var(--i)}
+  .z-n .zhead{background:var(--n)} .z-z .zhead{background:var(--red)}
+  .ztag{width:22px;height:22px;border-radius:5px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .zbody{padding:6px 14px 13px;background:#fff}
+  .fld{padding:11px 0;border-bottom:1px dashed #eef1f6}
+  .fld:last-child{border-bottom:none}
+  .fld .q{font-size:13px;font-weight:700;display:flex;gap:5px}
+  .fld .qh{font-size:11.5px;color:#5b6678;background:var(--hint);border-left:3px solid #c2d2e6;padding:6px 9px;border-radius:0 5px 5px 0;margin-top:5px;font-style:italic}
+  .fld .qh b{font-style:normal;color:var(--ink)}
+  .fld textarea{width:100%;margin-top:7px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;resize:vertical;min-height:42px;background:#fcfdfe}
+  .fld textarea:focus{outline:none;border-color:var(--s);background:#fff}
+  .gat{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .gat button{font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:18px;border:1.5px solid var(--line);color:var(--muted);background:#fff}
+  .gat button.g1.on{background:#e7f5ee;border-color:var(--done);color:var(--done)}
+  .gat button.g2.on{background:#fdf2e6;border-color:var(--p);color:var(--p)}
+  .gat button.g3.on{background:#f0f2f5;border-color:var(--muted);color:var(--ink2)}
+
+  .danger{background:none;border:1px solid #e8c4be;color:var(--red);border-radius:8px;padding:9px 14px;font-size:12.5px;font-weight:700;margin-top:4px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--done);color:#fff;font-size:13px;font-weight:700;padding:10px 22px;border-radius:22px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  @media(max-width:520px){.top h1{font-size:15px}.top .brand{display:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <div class="brand">Base Consulting</div>
+    <h1>CRM · SPIN</h1>
+  </div>
+  <div class="sp">
+    <button onclick="exportAll()">⬇ Sao lưu</button>
+    <button onclick="document.getElementById('imp').click()">⬆ Khôi phục</button>
+    <button class="add" onclick="newCustomer()">＋ Khách mới</button>
+    <input type="file" id="imp" accept="application/json" class="hidden" onchange="importAll(event)">
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- LIST VIEW -->
+  <div class="listview" id="listview">
+    <div class="pipe-head">
+      <h2>Khách hàng tiềm năng</h2>
+      <span class="count" id="count"></span>
+      <div class="filter" id="filter">
+        <button data-f="all" class="on">Tất cả</button>
+        <button data-f="mo">Mới</button>
+        <button data-f="dao">Đang đào</button>
+        <button data-f="chin">Sắp chín</button>
+        <button data-f="theo">Theo đuổi</button>
+        <button data-f="nuoi">Nuôi dưỡng</button>
+        <button data-f="dong">Đóng</button>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="empty-state hidden" id="emptyState">
+      <div style="font-size:38px">🗂️</div>
+      <p>Chưa có khách nào. Bấm <b>＋ Khách mới</b> để bắt đầu.</p>
+    </div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div class="detail" id="detail"></div>
+
+</div>
+
+<div class="modal" id="actionModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>🤖 Hỏi Claude về khách này</h3>
+      <button class="modal-x" onclick="closeActionMenu()">✕</button>
+    </div>
+    <div class="modal-note">Chọn một việc. Câu hỏi (kèm toàn bộ hồ sơ khách này) sẽ được copy sẵn — dán vào Claude là xong.</div>
+    <div class="modal-body" id="actionBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Đã lưu</div>
+
+<script>
+/* ---------- DATA ---------- */
+const KEY='crm_spin_v1';
+// Đổi link này thành URL project CRM của bạn để nút mở thẳng vào đúng project.
+// Để mặc định 'https://claude.ai/new' nếu muốn mở chat mới thường.
+const CLAUDE_URL='https://claude.ai/new';
+let DB={customers:[]};
+let curId=null, curFilter='all';
+
+const STAGES={
+  mo:'Mới', dao:'Đang đào', chin:'Sắp chín', theo:'Theo đuổi', nuoi:'Nuôi dưỡng', dong:'Đóng'
+};
+
+function load(){ try{const r=localStorage.getItem(KEY); if(r) DB=JSON.parse(r);}catch(e){} }
+function persist(){ try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){} toast(); }
+let tt; function toast(msg){const t=document.getElementById('toast'); if(msg)t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),900);}
+function uid(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function today(){const d=new Date();return d.toLocaleDateString('vi-VN');}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function blankCustomer(){
+  return {id:uid(),name:'',industry:'',scale:'',tools:'',contact:'',power:'',
+    goal:'',stage:'mo',touches:[],
+    p1_gat:'',p2_gat:'',p3_gat:'',p1_note:'',p2_note:'',p3_note:'',
+    i_chain:'',i_future:'',n_value:'',self_summary:'',next_action:'',
+    created:Date.now(),updated:Date.now()};
+}
+function getCur(){return DB.customers.find(c=>c.id===curId);}
+function touch(c){c.updated=Date.now();}
+
+/* ---------- LIST RENDER ---------- */
+function renderList(){
+  document.getElementById('listview').classList.remove('hidden');
+  document.getElementById('detail').classList.remove('show');
+  const cards=document.getElementById('cards');
+  let list=DB.customers.slice().sort((a,b)=>b.updated-a.updated);
+  if(curFilter!=='all') list=list.filter(c=>c.stage===curFilter);
+  document.getElementById('count').textContent=DB.customers.length+' khách';
+  document.getElementById('emptyState').classList.toggle('hidden',DB.customers.length>0);
+  cards.innerHTML=list.map(c=>{
+    const last=c.touches.length?c.touches[c.touches.length-1].date:'chưa chạm';
+    const goal=c.goal?esc(c.goal):'Chưa có mục tiêu — cần khai thác';
+    const heat=heatColor(c);
+    return `<div class="card" onclick="openCustomer('${c.id}')">
+      <span class="stage st-${c.stage}">${STAGES[c.stage]}</span>
+      <div class="cname">${esc(c.name)||'(chưa đặt tên)'}</div>
+      <div class="cind">${esc(c.industry)||'—'}${c.scale?' · '+esc(c.scale):''}</div>
+      <div class="cgoal ${c.goal?'':'empty'}">${goal}</div>
+      <div class="cmeta">
+        <span><span class="heat" style="background:${heat}"></span>${c.touches.length} lần chạm</span>
+        <span>Gần nhất: ${esc(last)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function heatColor(c){
+  const g=[c.p1_gat,c.p2_gat,c.p3_gat].filter(x=>x==='that').length;
+  if(c.self_summary) return '#1e8a5a';
+  if(g>=1) return '#e0a800';
+  return '#bcc6d4';
+}
+
+/* ---------- DETAIL RENDER ---------- */
+function openCustomer(id){ curId=id; renderDetail(); window.scrollTo(0,0); }
+function renderDetail(){
+  const c=getCur(); if(!c)return;
+  document.getElementById('listview').classList.add('hidden');
+  const d=document.getElementById('detail'); d.classList.add('show');
+  d.innerHTML=`
+    <button class="back" onclick="renderList()">← Danh sách khách</button>
+
+    <div class="dhead">
+      <div class="row1">
+        <input class="name" value="${esc(c.name)}" placeholder="Tên công ty" oninput="upd('name',this.value)">
+        <select class="stagesel" onchange="upd('stage',this.value)">
+          ${Object.entries(STAGES).map(([k,v])=>`<option value="${k}" ${c.stage===k?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="meta-grid">
+        <label>Ngành<input value="${esc(c.industry)}" oninput="upd('industry',this.value)" placeholder="Lĩnh vực"></label>
+        <label>Quy mô<input value="${esc(c.scale)}" oninput="upd('scale',this.value)" placeholder="Nhân sự · bộ phận"></label>
+        <label>Công cụ hiện tại<input value="${esc(c.tools)}" oninput="upd('tools',this.value)" placeholder="Excel, Zalo..."></label>
+        <label>Người trao đổi<input value="${esc(c.contact)}" oninput="upd('contact',this.value)" placeholder="Tên + chức vụ"></label>
+        <label>Quyền quyết định<input value="${esc(c.power)}" oninput="upd('power',this.value)" placeholder="Có / không / ai quyết"></label>
+      </div>
+    </div>
+
+    <div class="sugg">
+      <h3>💡 Gợi ý bước tiếp</h3>
+      <ul id="suggList"></ul>
+      <button class="ask" onclick="openActionMenu()">🤖 Hỏi Claude về khách này</button>
+      <div class="ask-sub">Chọn việc cần làm — câu hỏi sẽ được copy sẵn để bạn dán vào Claude.</div>
+    </div>
+
+    <div class="block">
+      <h3>📞 Dòng thời gian — các lần chạm</h3>
+      <div class="bsub">Mỗi cuộc gọi / gặp là một bản ghi mới (không đè lên cũ). Thông tin dày lên theo thời gian.</div>
+      <button class="addtouch" onclick="addTouch()">＋ Thêm lần chạm</button>
+      <div id="touchList"></div>
+    </div>
+
+    <div class="block">
+      <h3>🎯 Hồ sơ SPIN (làm dày dần)</h3>
+      <div class="bsub">Rút từ các lần chạm thành bức tranh hiện tại. Câu hỏi gợi ý nằm cạnh mỗi ô.</div>
+
+      <div class="fld">
+        <div class="q">Mục tiêu / tham vọng (ô neo quan trọng nhất)</div>
+        <div class="qh"><b>Hỏi:</b> "Năm nay anh/chị đặt mục tiêu gì cho công ty?" — cố lấy con số/cột mốc.</div>
+        <textarea oninput="upd('goal',this.value)" placeholder="Mục tiêu khách nói...">${esc(c.goal)}</textarea>
+      </div>
+
+      <div class="zone z-p">
+        <div class="zhead"><span class="ztag">P</span> Problem — Vấn đề 3 tầng</div>
+        <div class="zbody">
+          ${pField(c,'p1','Tầng 1 · QUYẾT ĐỊNH','<b>Hỏi:</b> "Anh đi công tác một tuần, việc gì đứng lại chờ anh về?"')}
+          ${pField(c,'p2','Tầng 2 · DÒNG CHẢY','<b>Hỏi (đệm):</b> Công ty cỡ này thường có chuyện “em tưởng anh làm” — bên anh tháng rồi có vụ nào?')}
+          ${pField(c,'p3','Tầng 3 · THÔNG TIN','<b>Hỏi (đệm):</b> "Tra một thông tin/đơn đang tới đâu, bên anh mất bao lâu, hỏi mấy người?"')}
+        </div>
+      </div>
+
+      <div class="zone z-i">
+        <div class="zhead"><span class="ztag">I</span> Implication — Hệ quả</div>
+        <div class="zbody">
+          <div class="fld">
+            <div class="q">Chuỗi xích: Dòng chảy → Quyết định → Thông tin</div>
+            <div class="qh"><b>Mạch:</b> "Mỗi vụ trôi anh xử thế nào?" → "càng nhiều việc càng phải ôm duyệt?" → "cách xử đó ghi đâu hay trong đầu anh?" — chỉ đào tầng đã GẬT THẬT.</div>
+            <textarea oninput="upd('i_chain',this.value)" placeholder="Hệ quả khách tự nói...">${esc(c.i_chain)}</textarea>
+          </div>
+          <div class="fld">
+            <div class="q">Neo vào mục tiêu / quy mô gấp đôi</div>
+            <div class="qh"><b>Hỏi:</b> "Với mục tiêu [...], việc duyệt cũng tăng mà quỹ giờ cố định — điểm kẹt rơi vào đâu?"</div>
+            <textarea oninput="upd('i_future',this.value)" placeholder="...">${esc(c.i_future)}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="zone z-n">
+        <div class="zhead"><span class="ztag">N</span> Need-payoff — Giá trị</div>
+        <div class="zbody">
+          <div class="fld">
+            <div class="q">Giá trị khách TỰ vẽ ra</div>
+            <div class="qh"><b>Hỏi:</b> "Nếu nhìn được mọi việc trong 30 giây không phải hỏi ai, anh dùng thời gian dôi ra làm gì?"</div>
+            <textarea oninput="upd('n_value',this.value)" placeholder="...">${esc(c.n_value)}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="zone z-z">
+        <div class="zhead"><span class="ztag">✓</span> Tổng hợp &amp; bước tiếp</div>
+        <div class="zbody">
+          <div class="fld">
+            <div class="q">Câu khách TỰ TỔNG HỢP vấn đề (lõi của trang Tấm gương)</div>
+            <div class="qh"><b>Chốt:</b> "Tóm lại cho chính anh — điều cản trở lớn nhất [mục tiêu] là gì?"</div>
+            <textarea oninput="upd('self_summary',this.value)" placeholder="Ghi đúng lời khách...">${esc(c.self_summary)}</textarea>
+          </div>
+          <div class="fld">
+            <div class="q">Việc cần làm tiếp &amp; hẹn</div>
+            <textarea oninput="upd('next_action',this.value)" placeholder="Gửi trang Tấm gương, hẹn buổi 2...">${esc(c.next_action)}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="danger" onclick="delCustomer()">🗑 Xóa khách này</button>
+  `;
+  renderTouches();
+  renderSugg();
+}
+
+function pField(c,key,title,hint){
+  const g=c[key+'_gat'];
+  return `<div class="fld">
+    <div class="q">${title}</div>
+    <div class="qh">${hint}</div>
+    <textarea oninput="upd('${key}_note',this.value)" placeholder="Khách kể gì...">${esc(c[key+'_note'])}</textarea>
+    <div class="gat">
+      <button class="g1 ${g==='that'?'on':''}" onclick="setGat('${key}','that')">Gật thật</button>
+      <button class="g2 ${g==='xagiao'?'on':''}" onclick="setGat('${key}','xagiao')">Gật xã giao</button>
+      <button class="g3 ${g==='chua'?'on':''}" onclick="setGat('${key}','chua')">Chưa hỏi</button>
+    </div>
+  </div>`;
+}
+function setGat(key,val){ const c=getCur(); c[key+'_gat']=(c[key+'_gat']===val?'':val); touch(c); persist();
+  // update buttons + sugg without full rerender
+  renderDetail();
+}
+
+/* ---------- TOUCHES ---------- */
+function renderTouches(){
+  const c=getCur(); const el=document.getElementById('touchList'); if(!el)return;
+  if(!c.touches.length){ el.innerHTML='<div style="font-size:12.5px;color:#9aa5b5;font-style:italic">Chưa có lần chạm nào.</div>'; return; }
+  el.innerHTML=c.touches.map((t,idx)=>`
+    <div class="touch">
+      <button class="del" onclick="delTouch(${idx})">✕</button>
+      <div class="th">
+        <select class="ttype-in" onchange="updTouch(${idx},'type',this.value)">
+          ${['Gọi','Gặp mặt','Email','Khác'].map(o=>`<option ${t.type===o?'selected':''}>${o}</option>`).join('')}
+        </select>
+        <input class="tdate-in" value="${esc(t.date)}" onchange="updTouch(${idx},'date',this.value)" placeholder="ngày">
+        <input class="twho" value="${esc(t.who||'')}" onchange="updTouch(${idx},'who',this.value)" placeholder="ai tham gia">
+      </div>
+      <textarea onchange="updTouch(${idx},'note',this.value)" placeholder="Thông tin mới thu được lần này...">${esc(t.note||'')}</textarea>
+    </div>`).join('');
+}
+function addTouch(){ const c=getCur(); c.touches.push({type:'Gọi',date:today(),who:'',note:''}); touch(c); persist(); renderTouches(); renderSugg(); }
+function updTouch(i,k,v){ const c=getCur(); c.touches[i][k]=v; touch(c); persist(); if(k==='date')renderSugg(); }
+function delTouch(i){ const c=getCur(); c.touches.splice(i,1); touch(c); persist(); renderTouches(); renderSugg(); }
+
+/* ---------- FIELD UPDATE ---------- */
+function upd(k,v){ const c=getCur(); c[k]=v; touch(c); persist();
+  if(k==='goal'||k==='self_summary'||k==='i_chain'||k==='power') renderSugg(); }
+
+/* ---------- RULES ENGINE: GỢI Ý ---------- */
+function daysSince(dateStr){
+  // dateStr is vi-VN dd/mm/yyyy
+  const m=(dateStr||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(!m)return null;
+  const d=new Date(+m[3],+m[2]-1,+m[1]);
+  return Math.floor((Date.now()-d)/86400000);
+}
+function renderSugg(){
+  const c=getCur(); const ul=document.getElementById('suggList'); if(!ul)return;
+  const S=[]; // {lvl:'hi|md|lo', text}
+  const gThat=[c.p1_gat,c.p2_gat,c.p3_gat].filter(x=>x==='that');
+  const gXa=[c.p1_gat,c.p2_gat,c.p3_gat].filter(x=>x==='xagiao');
+  const tierName={p1:'Quyết định',p2:'Dòng chảy',p3:'Thông tin'};
+  const firstThat=['p1','p2','p3'].find(k=>c[k+'_gat']==='that');
+
+  // 1. mục tiêu
+  if(!c.goal) S.push({lvl:'hi',text:'<b>Chưa neo được mục tiêu.</b> Mọi câu Hệ quả sẽ hụt. Lần tới hỏi mục tiêu (con số/cột mốc) trước tiên.'});
+
+  // 2. quyền quyết
+  if(c.power && /không|khong|chưa|chua|người được giao|nguoi duoc giao|tìm hiểu|tim hieu/i.test(c.power))
+    S.push({lvl:'md',text:'<b>Người trao đổi chưa chắc có quyền quyết.</b> Tìm cách tiếp cận người gật cuối cùng trước khi đẩy sâu.'});
+
+  // 3. mức độ khai thác Problem
+  if(c.goal && gThat.length===0 && gXa.length===0)
+    S.push({lvl:'hi',text:'<b>Mới ở mức hồ sơ.</b> Cần một buổi chạy 3 câu Problem (Quyết định → Dòng chảy → Thông tin).'});
+
+  // 4. toàn gật xã giao
+  if(gThat.length===0 && gXa.length>=2)
+    S.push({lvl:'md',text:'<b>Khách gật xã giao, chưa đau thật hoặc chưa đủ tin.</b> Đừng push. Để lại một giá trị nhỏ, giữ liên hệ.'});
+
+  // 5. có cửa nhưng chưa đào Implication
+  if(gThat.length>=1 && !c.i_chain)
+    S.push({lvl:'hi',text:`<b>Đã có cửa ở tầng ${tierName[firstThat]}.</b> Lần tới đào Hệ quả theo chuỗi xích, bắt đầu từ tầng này.`});
+
+  // 6. Implication đầy nhưng chưa có câu tự tổng hợp
+  if(c.i_chain && !c.self_summary)
+    S.push({lvl:'hi',text:'<b>Sắp chín.</b> Chạy câu chốt vòng để khách tự tổng hợp vấn đề bằng lời họ.'});
+
+  // 7. có câu tự tổng hợp
+  if(c.self_summary && c.stage!=='theo' && c.stage!=='dong')
+    S.push({lvl:'hi',text:'<b>Đã có câu tự tổng hợp.</b> Gửi trang “Tấm gương” + hẹn buổi chẩn đoán sâu. Cập nhật trạng thái sang “Theo đuổi”.'});
+
+  // 8. nguội
+  const last=c.touches.length?c.touches[c.touches.length-1].date:null;
+  const ds=daysSince(last);
+  if(ds!==null && ds>=14 && c.stage!=='dong')
+    S.push({lvl:'md',text:`<b>Đã ${ds} ngày chưa chạm.</b> Nguy cơ nguội — cần một điểm chạm để giữ nhịp.`});
+
+  // 9. theo đuổi nhưng chưa có next action
+  if(c.stage==='theo' && !c.next_action)
+    S.push({lvl:'md',text:'<b>Đang theo đuổi nhưng chưa có bước cụ thể.</b> Ghi rõ việc tiếp theo & ngày hẹn.'});
+
+  if(!S.length) S.push({lvl:'lo',text:'Hồ sơ đang đủ cho giai đoạn hiện tại. Tiếp tục cập nhật sau mỗi lần chạm.'});
+
+  const order={hi:0,md:1,lo:2};
+  S.sort((a,b)=>order[a.lvl]-order[b.lvl]);
+  ul.innerHTML=S.map(s=>`<li class="${s.lvl}"><span class="dot"></span><span>${s.text}</span></li>`).join('');
+}
+
+/* ---------- HỎI CLAUDE: MENU ACTION ---------- */
+const SYS='Bạn là chuyên gia tư vấn vận hành doanh nghiệp, dùng khung SPIN Selling và phương pháp Base Consulting (đào sâu 3 tầng: Quyết định → Dòng chảy → Thông tin; bán nhu cầu tường minh, không bán tính năng; buổi gặp đầu dẫn tới buổi chẩn đoán sâu, không pitch sớm). Dưới đây là TOÀN BỘ hồ sơ MỘT khách hàng. CHỈ dựa trên thông tin này.';
+
+function buildDossier(c){
+  const g={that:'GẬT THẬT (kể chuyện cụ thể)',xagiao:'gật xã giao',chua:'chưa hỏi','':'chưa rõ'};
+  const touches=c.touches.map((t,i)=>`  Lần ${i+1} [${t.type} · ${t.date}${t.who?' · '+t.who:''}]: ${t.note||'(chưa ghi)'}`).join('\n')||'  (chưa có lần chạm nào)';
+  return `=== HỒ SƠ KHÁCH HÀNG ===
+Công ty: ${c.name||'(chưa có)'}
+Ngành: ${c.industry||'(chưa có)'}
+Quy mô: ${c.scale||'(chưa có)'}
+Công cụ hiện tại: ${c.tools||'(chưa có)'}
+Người trao đổi: ${c.contact||'(chưa có)'}
+Quyền quyết định: ${c.power||'(chưa rõ)'}
+Trạng thái pipeline: ${STAGES[c.stage]}
+
+MỤC TIÊU/THAM VỌNG: ${c.goal||'(CHƯA KHAI THÁC)'}
+
+DÒNG THỜI GIAN CÁC LẦN CHẠM:
+${touches}
+
+PROBLEM 3 TẦNG:
+- Quyết định [${g[c.p1_gat]}]: ${c.p1_note||'(trống)'}
+- Dòng chảy [${g[c.p2_gat]}]: ${c.p2_note||'(trống)'}
+- Thông tin [${g[c.p3_gat]}]: ${c.p3_note||'(trống)'}
+
+IMPLICATION: Chuỗi xích: ${c.i_chain||'(trống)'} | Neo mục tiêu: ${c.i_future||'(trống)'}
+NEED-PAYOFF (giá trị khách tự nói): ${c.n_value||'(trống)'}
+CÂU KHÁCH TỰ TỔNG HỢP: ${c.self_summary||'(chưa có)'}
+VIỆC CẦN LÀM TIẾP: ${c.next_action||'(trống)'}
+=== HẾT HỒ SƠ ===`;
+}
+
+// id, nhóm, nhãn, mô tả ngắn, bật/tắt, builder(yêu cầu)
+const ACTIONS=[
+  // NHÓM 1 — Khai thác & chuẩn bị
+  {id:'analyze',grp:1,icon:'🔍',label:'Phân tích & gợi bước tiếp',desc:'Chẩn đoán giai đoạn, chỗ thiếu, việc nên làm',
+   req:'Phân tích và cho tôi biết: (1) khách đang ở giai đoạn nào, (2) thông tin nào còn thiếu cần khai thác, (3) bước tiếp theo cụ thể nên làm gì, (4) rủi ro cần lưu ý. Ngắn gọn, thực chiến.'},
+  {id:'questions',grp:1,icon:'❓',label:'Chuẩn bị câu hỏi cho lần gặp tới',desc:'Dựa trên tầng chưa khai thác / mới gật xã giao',
+   req:'Soạn cho tôi bộ câu hỏi nên dùng ở lần chạm tới. Ưu tiên tầng chưa hỏi hoặc mới gật xã giao cần đào lại. Áp đúng kỹ thuật: đệm bên thứ ba cho câu nhạy cảm, chuỗi xích Implication, neo vào mục tiêu khách. Cho tôi 5-7 câu, kèm ghi chú nên hỏi câu nào trước.'},
+  {id:'notetaking',grp:1,icon:'📝',label:'Ghi nhanh cuộc gặp thành ghi chú',desc:'Tôi kể thô, bạn cấu trúc lại để dán vào CRM',
+   req:'Tôi sẽ kể lại diễn biến cuộc gọi/gặp vừa rồi bằng lời tự nhiên ở cuối tin nhắn này. Hãy cấu trúc lại thành: (1) ghi chú gọn cho ô "lần chạm", (2) gợi ý cập nhật các ô SPIN nào (mục tiêu, 3 tầng Problem + mức gật, Implication...). [DIỄN BIẾN CUỘC GẶP: ___ điền vào đây ___]'},
+  // NHÓM 2 — Tiếp cận & sản phẩm
+  {id:'slide',grp:2,icon:'📊',label:'Tạo prompt slide / proposal',desc:'Prompt đã nhồi mục tiêu + câu tự tổng hợp + tầng đau',
+   req:'Tạo cho tôi MỘT prompt hoàn chỉnh để tôi dùng tạo bộ slide/proposal cá nhân hóa cho khách này. Prompt cần nhồi sẵn: mục tiêu khách, câu tự tổng hợp, tầng đau chính, bối cảnh ngành. Cấu trúc slide theo mạch: mục tiêu khách → hệ vận hành hiện tại (nút thắt) → khoảng cách → giá trị → con đường.'},
+  {id:'email',grp:2,icon:'✉️',label:'Soạn email follow-up',desc:'Giữ nhịp, dựa trên lần chạm gần nhất',
+   req:'Soạn email follow-up dựa trên lần chạm gần nhất, giọng trang trọng vừa phải, mục tiêu giữ nhịp và tiến tới bước tiếp theo (thường là buổi chẩn đoán sâu). Có tiêu đề email. Đừng pitch sản phẩm sớm.'},
+  {id:'zalo',grp:2,icon:'💬',label:'Soạn lời nhắn Zalo ngắn',desc:'Ngắn, thân thiện, một mục đích',
+   req:'Soạn một tin nhắn Zalo NGẮN (2-4 câu), thân thiện đúng văn hóa Việt, một mục đích rõ ràng dựa trên trạng thái khách hiện tại. Không trang trọng như email.'},
+  // NHÓM 3 — Chuyên sâu (chưa bật)
+  {id:'quote',grp:3,icon:'💰',label:'Soạn khung báo giá / đề xuất',desc:'Cần có cấu trúc giá trước',enabled:false},
+  {id:'mirror',grp:3,icon:'🪞',label:'Điền nội dung trang Tấm gương',desc:'Cần có câu tự tổng hợp',enabled:false},
+  {id:'summary',grp:3,icon:'📜',label:'Tóm tắt toàn bộ lịch sử khách',desc:'Đọc dày, trả mỏng — khi đã nhiều lần chạm',enabled:false},
+];
+const GROUP_NAMES={1:'Khai thác & chuẩn bị',2:'Tiếp cận & sản phẩm',3:'Chuyên sâu (sắp có)'};
+
+function openActionMenu(){
+  const c=getCur(); if(!c)return;
+  const m=document.getElementById('actionModal');
+  let html='';
+  [1,2,3].forEach(grp=>{
+    html+=`<div class="ag-name">Nhóm ${grp} · ${GROUP_NAMES[grp]}</div><div class="ag-row">`;
+    ACTIONS.filter(a=>a.grp===grp).forEach(a=>{
+      const on=a.enabled!==false;
+      html+=`<button class="act ${on?'':'off'}" ${on?`onclick="runAction('${a.id}')"`:'disabled'}>
+        <span class="act-ic">${a.icon}</span>
+        <span class="act-l">${a.label}</span>
+        <span class="act-d">${a.desc}</span>
+      </button>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('actionBody').innerHTML=html;
+  m.classList.add('show');
+}
+function closeActionMenu(){ document.getElementById('actionModal').classList.remove('show'); }
+
+function runAction(id){
+  const a=ACTIONS.find(x=>x.id===id); const c=getCur(); if(!a||!c)return;
+  const prompt=`${SYS}\n\nYÊU CẦU: ${a.req}\n\n${buildDossier(c)}`;
+  navigator.clipboard.writeText(prompt).then(()=>{
+    toast('Đã copy — mở Claude và dán');
+    setTimeout(()=>window.open(CLAUDE_URL,'_blank'),400);
+  }).catch(()=>{
+    const w=window.open('','_blank');
+    w.document.write('<pre style="white-space:pre-wrap;font-family:sans-serif;padding:20px">'+prompt.replace(/</g,'&lt;')+'</pre>');
+  });
+  closeActionMenu();
+}
+
+/* ---------- CRUD ---------- */
+function newCustomer(){ const c=blankCustomer(); DB.customers.push(c); persist(); openCustomer(c.id); }
+function delCustomer(){ if(!confirm('Xóa hẳn khách này? Nên Sao lưu trước nếu cần.'))return;
+  DB.customers=DB.customers.filter(x=>x.id!==curId); curId=null; persist(); renderList(); }
+
+/* ---------- BACKUP ---------- */
+async function exportAll(){
+  const json=JSON.stringify(DB,null,2);
+  const fname='CRM-SPIN-'+new Date().toISOString().slice(0,10)+'.json';
+  // Cách 1: cho người dùng chọn nơi lưu (Chrome/Edge mới, chỉ chạy khi mở file:// hoặc https)
+  if(window.showSaveFilePicker){
+    try{
+      const handle=await window.showSaveFilePicker({
+        suggestedName:fname,
+        types:[{description:'Bản sao lưu CRM',accept:{'application/json':['.json']}}]
+      });
+      const w=await handle.createWritable();
+      await w.write(json); await w.close();
+      toast('Đã lưu bản sao lưu');
+      return;
+    }catch(e){
+      if(e&&e.name==='AbortError') return; // người dùng bấm hủy -> không làm gì
+      // lỗi khác -> rơi xuống cách 2
+    }
+  }
+  // Cách 2: tải về thư mục Downloads (mọi trình duyệt)
+  const blob=new Blob([json],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  toast('Đã tải bản sao lưu về Downloads');
+}
+function importAll(ev){
+  const f=ev.target.files[0]; if(!f)return; const r=new FileReader();
+  r.onload=()=>{ try{const d=JSON.parse(r.result);
+    if(!d.customers) throw 0;
+    if(DB.customers.length && !confirm('Khôi phục sẽ THAY THẾ dữ liệu hiện tại. Tiếp tục?'))return;
+    DB=d; persist(); curId=null; renderList(); toast('Đã khôi phục');
+  }catch(e){alert('File không hợp lệ');} };
+  r.readAsText(f); ev.target.value='';
+}
+
+/* ---------- FILTER ---------- */
+document.getElementById('filter').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#filter button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curFilter=b.dataset.f; renderList();
+});
+
+/* ---------- INIT ---------- */
+load(); renderList();
+</script>
+</body>
+</html>
